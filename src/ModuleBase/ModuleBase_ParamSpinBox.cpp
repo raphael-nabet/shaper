@@ -34,6 +34,12 @@
 #include <iostream>
 #include <cfloat>
 
+#ifdef __APPLE__
+#include <QFontMetrics>
+#include <QStyle>
+#include <QStyleOption>
+#endif
+
 
 bool isVariableSymbol(const QChar& theChar) {
   if (theChar.isLetterOrNumber())
@@ -75,6 +81,37 @@ ModuleBase_ParamSpinBox::ModuleBase_ParamSpinBox(QWidget* theParent, int thePrec
   myValidator->setRange(myMinimum, myMaximum);
   myValidator->setDecimals(thePrecision);
 }
+
+#ifdef __APPLE__
+/*!
+ \brief Size hint of the spin box (macOS).
+
+ QAbstractSpinBox::sizeHint() measures the text of its private minimum and
+ maximum values. This class keeps its values in the line edit, so that text
+ is empty and the hint is only a few pixels wide. On Linux and Windows the
+ form layouts stretch the field anyway (QFormLayout::AllNonFixedFieldsGrow);
+ the native macOS style keeps the fields at their size hint
+ (QFormLayout::FieldsStayAtSizeHint), hence tiny input fields.
+ The hint is widened to hold a value such as "-123456.123456".
+*/
+QSize ModuleBase_ParamSpinBox::sizeHint() const
+{
+  QSize aHint = QAbstractSpinBox::sizeHint();
+
+  const int aDecimals = qBound(0, decimals(), 6);
+  QString aSample = QString("-") + QString(6, '0');
+  if (aDecimals > 0)
+    aSample += QString(".") + QString(aDecimals, '0');
+
+  const QFontMetrics aMetrics(fontMetrics());
+  const QSize aContents(aMetrics.horizontalAdvance(aSample) + 2, // + cursor
+                        lineEdit()->sizeHint().height());
+  QStyleOptionSpinBox anOption;
+  initStyleOption(&anOption);
+  return aHint.expandedTo(
+    style()->sizeFromContents(QStyle::CT_SpinBox, &anOption, aContents, this));
+}
+#endif
 
 void ModuleBase_ParamSpinBox::setCompletionList(QStringList& theList)
 {

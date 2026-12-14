@@ -92,6 +92,11 @@ ModuleBase_WidgetLineEdit::ModuleBase_WidgetLineEdit(QWidget* theParent,
 : ModuleBase_ModelWidget(theParent, theData)
 {
   QFormLayout* aMainLay = new QFormLayout(this);
+#ifdef __APPLE__
+  // the native macOS style keeps the fields at their size hint
+  // (FieldsStayAtSizeHint): let them fill the panel as on Linux
+  aMainLay->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+#endif
   ModuleBase_Tools::adjustMargins(aMainLay);
   QString aLabelText = translate(theData->widgetLabel());
   QString aLabelIcon = QString::fromStdString(theData->widgetIcon());

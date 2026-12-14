@@ -59,6 +59,11 @@ public:
 
   virtual void stepBy(int);
 
+#ifdef __APPLE__
+  /// Size hint wide enough for a value or a short expression (see the .cpp)
+  virtual QSize sizeHint() const;
+#endif
+
 //  virtual double valueFromText(const QString&) const;
 //  virtual QString textFromValue (double value) const;
 

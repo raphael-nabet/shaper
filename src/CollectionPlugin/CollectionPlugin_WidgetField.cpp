@@ -134,6 +134,11 @@ ModuleBase_WidgetSelector(theParent, theWorkshop, theData), myHeaderEditor(0),
   // Types definition controls
   QWidget* aTypesWgt = new QWidget(this);
   QFormLayout* aTypesLayout = new QFormLayout(aTypesWgt);
+#ifdef __APPLE__
+  // the native macOS style keeps the fields at their size hint
+  // (FieldsStayAtSizeHint): let them fill the panel as on Linux
+  aTypesLayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+#endif
   aTypesLayout->setContentsMargins(0, 0, 0, 0);
   aMainLayout->addWidget(aTypesWgt);
 

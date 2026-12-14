@@ -56,6 +56,11 @@ ModuleBase_WidgetPointInput::ModuleBase_WidgetPointInput(QWidget* theParent,
     }
   }
   QFormLayout* aMainlayout = new QFormLayout(this);
+#ifdef __APPLE__
+  // the native macOS style keeps the fields at their size hint
+  // (FieldsStayAtSizeHint): let them fill the panel as on Linux
+  aMainlayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+#endif
   ModuleBase_Tools::adjustMargins(aMainlayout);
 
   myXSpin = new ModuleBase_ParamSpinBox(this);

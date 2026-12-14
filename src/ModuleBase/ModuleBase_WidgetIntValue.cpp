@@ -54,6 +54,11 @@ ModuleBase_WidgetIntValue::ModuleBase_WidgetIntValue(QWidget* theParent,
 : ModuleBase_ModelWidget(theParent, theData), myHasDefault(false)
 {
   QFormLayout* aControlLay = new QFormLayout(this);
+#ifdef __APPLE__
+  // the native macOS style keeps the fields at their size hint
+  // (FieldsStayAtSizeHint): let them fill the panel as on Linux
+  aControlLay->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+#endif
   ModuleBase_Tools::adjustMargins(aControlLay);
 
   QString aLabelText = translate(theData->widgetLabel());

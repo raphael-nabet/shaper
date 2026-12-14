@@ -32,6 +32,11 @@ ModuleBase_WidgetRadiobox::ModuleBase_WidgetRadiobox(QWidget* theParent,
   : ModuleBase_PagedContainer(theParent, theData)
 {
   myLayout = new QFormLayout(this);
+#ifdef __APPLE__
+  // the native macOS style keeps the fields at their size hint
+  // (FieldsStayAtSizeHint): let them fill the panel as on Linux
+  myLayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+#endif
   ModuleBase_Tools::adjustMargins(myLayout);
   myGroup = new QButtonGroup(this);
   myGroup->setExclusive(true);

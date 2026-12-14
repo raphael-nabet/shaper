@@ -3665,6 +3665,11 @@ void XGUI_Workshop::changeIsoLines(const QObjectPtrList& theObjects)
 
   QWidget* aIsosWgt = new QWidget(&aDlg);
   QFormLayout* aLayout = new QFormLayout(aIsosWgt);
+#ifdef __APPLE__
+  // the native macOS style keeps the fields at their size hint
+  // (FieldsStayAtSizeHint): let them fill the panel as on Linux
+  aLayout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+#endif
   ModuleBase_Tools::adjustMargins(aLayout);
   aDlg.setContent(aIsosWgt);
 
