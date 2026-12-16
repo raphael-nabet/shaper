@@ -46,71 +46,30 @@ if __name__ == '__main__':
   testlogfile = tempfile.name + "_" + hdffile_basename.replace(".", "_")
   tempfile.close()
 
-  if sys.platform == 'darwin':
-    import signal
-    import salome_utils
-    def sessionPids(port):
-      """
-      macOS: PIDs registered in the pidict file(s) of the port. runSalome.py
-      (SSL mode) does not reserve a port with the PortManager: every session of
-      the user shares the pidict file of the default port (getPortNumber()).
-      """
-      import glob, pickle
-      from killSalomeWithPort import getPiDict
-      pids = set()
-      for filedict in glob.glob('{}*'.format(getPiDict(port))):
-        try:
-          with open(filedict, 'rb') as fpid:
-            for dico in pickle.load(fpid):
-              pids.update(int(pid) for pid in dico)
-        except Exception:
-          pass
-      return pids
-    # port of the session that runSalome.py will start (same environment)
-    darwinPort = salome_utils.getPortNumber()
-    darwinPidsBefore = sessionPids(darwinPort)
-
   isOk = True
   error = ""
   runSalome = os.path.join(os.getenv("KERNEL_ROOT_DIR"), "bin", "salome", "runSalome.py")
   cmd= [runSalome , "--modules", "SHAPER,GEOM,SHAPERSTUDY", "--gui", "--splash", "0", test_hdfpy, "args:" + hdffile + "," + testdatafile + "," + testlogfile]
   if platform.system() == "Windows" :
     cmd = ["python3", *cmd]
-  elif sys.platform == 'darwin':
-    # /usr/bin/env, protected by SIP: dyld removes DYLD_LIBRARY_PATH
-    cmd = [sys.executable, *cmd]
-
   if sys.platform == 'darwin':
-    proc = subprocess.Popen(cmd, start_new_session=True)
+    # macOS: python started directly (the shebang goes through /usr/bin/env, which loses DYLD_* with SIP),
+    # in its own process group; PIDs of the sessions already registered on the port, to kill only this one
+    import salome_macos, salome_utils
+    port = salome_utils.getPortNumber()
+    pidsBefore = salome_macos.getSessionPids(port)
+    proc = subprocess.Popen([sys.executable, *cmd], start_new_session=True)
   else:
-    proc = subprocess.Popen(cmd) # Valid for Windows and Linux
-
+    proc = subprocess.Popen(cmd)
   try:
     proc.communicate(timeout = testTimeout)
   except subprocess.TimeoutExpired:
     isOk = False
     if sys.platform == 'darwin':
-      # macOS: kill only the processes of this session. killMyPort(port) would kill
-      # all the sessions sharing the pidict file of the port (other tests run in
-      # parallel, SALOME opened by the user). The session server is daemonized
-      # (setsid): it is not in the process group of runSalome.py.
+      # macOS: killMyPort(port) would kill all the sessions sharing the pidict file of the port
       import killSalomeWithPort
-      newPids = sorted(sessionPids(darwinPort) - darwinPidsBefore)
-      print("Timeout: kill the SALOME session processes", newPids)
-      try:
-        killSalomeWithPort.killProcessSSL(darwinPort, newPids)
-      except Exception:
-        pass
-      for sig in (signal.SIGTERM, signal.SIGKILL):
-        try:
-          os.killpg(proc.pid, sig)
-        except (ProcessLookupError, PermissionError):
-          break
-        try:
-          proc.wait(timeout = 10)
-          break
-        except subprocess.TimeoutExpired:
-          pass
+      killSalomeWithPort.killProcessSSL(port, sorted(salome_macos.getSessionPids(port) - pidsBefore))
+      salome_macos.killProcessGroup(proc)
     else:
       import salome_utils
       port = salome_utils.getPortNumber()
