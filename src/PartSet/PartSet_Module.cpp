@@ -1145,7 +1145,11 @@ void PartSet_Module::onObjectDisplayed(ObjectPtr theObject, AISObjectPtr theAIS)
         if (aFeature->getKind() == SketchPlugin_ConstraintCoincidence::ID())
           aCtx->SetZLayer(anAIS, Graphic3d_ZLayerId_Top);
         else
+#if defined(__APPLE__)
+          aCtx->SetZLayer(anAIS, getVisualLayerId(aCtx));
+#else
           aCtx->SetZLayer(anAIS, myVisualLayerId);
+#endif
       }
     }
   }
@@ -1918,6 +1922,28 @@ void PartSet_Module::onViewCreated(ModuleBase_IViewWindow*)
   myWorkshop->selectionActivate()->updateSelectionFilters();
   myWorkshop->selectionActivate()->updateSelectionModes();
 }
+
+#if defined(__APPLE__)
+//******************************************************
+int PartSet_Module::getVisualLayerId(const Handle(AIS_InteractiveContext)& theContext)
+{
+  // the layer must exist in the viewer, else SetZLayer() throws Standard_OutOfRange
+  if (theContext.IsNull())
+    return myVisualLayerId;
+
+  Handle(V3d_Viewer) aViewer = theContext->CurrentViewer();
+  bool aFound = false;
+  if (myVisualLayerId != 0) {
+    TColStd_SequenceOfInteger aZList;
+    aViewer->GetAllZLayers(aZList);
+    for (int i = 1; i <= aZList.Length() && !aFound; i++)
+      aFound = aZList(i) == myVisualLayerId;
+  }
+  if (!aFound)
+    aViewer->AddZLayer(myVisualLayerId);
+  return myVisualLayerId;
+}
+#endif
 
 //******************************************************
 void PartSet_Module::widgetStateChanged(int thePreviousState)

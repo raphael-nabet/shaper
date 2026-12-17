@@ -35,6 +35,9 @@
 
 //#include <StdSelect_FaceFilter.hxx>
 #include <TopoDS_Shape.hxx>
+#if defined(__APPLE__)
+#include <AIS_InteractiveContext.hxx>
+#endif
 #include <SelectMgr_ListOfFilter.hxx>
 #include <SelectMgr_Filter.hxx>
 
@@ -324,6 +327,11 @@ public:
 
   /// Returns the viewer Z layer
   int getVisualLayerId() const { return myVisualLayerId; }
+
+#if defined(__APPLE__)
+  /// Returns the viewer Z layer, created in the viewer of the context if needed
+  int getVisualLayerId(const Handle(AIS_InteractiveContext)& theContext);
+#endif
 
   /// Create specific for the module presentation
   /// \param theResult an object for presentation

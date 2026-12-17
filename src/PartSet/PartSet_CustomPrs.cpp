@@ -159,7 +159,11 @@ bool PartSet_CustomPrs::displayPresentation(
       XGUI_Workshop* aWorkshop = workshop();
       aRedisplayed = aWorkshop->displayer()->displayAIS(myPresentations[theFlag],
                                          false/*load object in selection*/, 0, false);
+#if defined(__APPLE__)
+      aContext->SetZLayer(anOperationPrs, aModule->getVisualLayerId(aContext));
+#else
       aContext->SetZLayer(anOperationPrs, aModule->getVisualLayerId());
+#endif
       isModified = true;
     }
   }
